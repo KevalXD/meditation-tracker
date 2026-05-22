@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum MedicationStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum DoseStatus {
+  PENDING
+  TAKEN
+  SKIPPED
+  MISSED
+}
+
+enum ReminderChannel {
+  IN_APP
+  EMAIL
+  PUSH
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  name          String
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts          Account[]
+  sessions          Session[]
+  prescriptions     Prescription[]
+  medications       Medication[]
+  medicationLogs    MedicationLog[]
+  reminders         Reminder[]
+  preference        UserPreference?
+  caregiverShares   CaregiverShare[] @relation("PatientShares")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Prescription {
+  id              String             @id @default(cuid())
+  userId          String
+  title           String
+  doctorName      String?
+  issuedAt        DateTime?
+  startDate       DateTime           @db.Date
+  endDate         DateTime?          @db.Date
+  notes           String?            @db.Text
+  attachmentUrl   String?
+  attachmentName  String?
+  status          PrescriptionStatus @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medications Medication[]
+
+  @@index([userId, status])
+  @@index([userId, startDate])
+}
+
+model Medication {
+  id             String           @id @default(cuid())
+  userId         String
+  prescriptionId String?
+  name           String
+  dosage         String
+  instructions   String?          @db.Text
+  startDate      DateTime         @db.Date
+  endDate        DateTime?        @db.Date
+  status         MedicationStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prescription Prescription?          @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  schedules    MedicationSchedule[]
+  logs         MedicationLog[]
+  reminders    Reminder[]
+
+  @@index([userId, status])
+  @@index([prescriptionId])
+  @@index([userId, startDate])
+}
+
+model MedicationSchedule {
+  id           String   @id @default(cuid())
+  medicationId String
+  timeOfDay    String
+  daysOfWeek   Int[]
+  label        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  medication Medication      @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  logs       MedicationLog[]
+  reminders  Reminder[]
+
+  @@index([medicationId])
+}
+
+model MedicationLog {
+  id           String     @id @default(cuid())
+  userId       String
+  medicationId String
+  scheduleId   String?
+  scheduledFor DateTime
+  status       DoseStatus @default(PENDING)
+  completedAt  DateTime?
+  takenAt      DateTime?
+  skippedAt    DateTime?
+  notes        String?    @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medication Medication          @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  schedule   MedicationSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  @@index([userId, scheduledFor])
+  @@index([medicationId, scheduledFor])
+  @@index([status, scheduledFor])
+  @@unique([scheduleId, scheduledFor])
+}
+
+model Reminder {
+  id            String          @id @default(cuid())
+  userId        String
+  medicationId  String
+  scheduleId    String?
+  channel       ReminderChannel @default(IN_APP)
+  minutesBefore Int             @default(0)
+  enabled       Boolean         @default(true)
+  message       String?
+  lastSentAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  medication Medication          @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  schedule   MedicationSchedule? @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, enabled])
+  @@index([medicationId])
+}
+
+model UserPreference {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  timezone         String   @default("Asia/Calcutta")
+  largeText        Boolean  @default(true)
+  dailySummaryTime String   @default("20:00")
+  reminderLeadTime Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CaregiverShare {
+  id             String   @id @default(cuid())
+  patientUserId  String
+  caregiverEmail String
+  relationship   String?
+  isActive       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  patient User @relation("PatientShares", fields: [patientUserId], references: [id], onDelete: Cascade)
+
+  @@index([patientUserId])
+  @@index([caregiverEmail])
+}

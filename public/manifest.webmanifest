@@ -1,0 +1,10 @@
+{
+  "name": "MedCare Reminder",
+  "short_name": "MedCare",
+  "description": "Medication reminders, prescription schedules, and adherence history",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f7fbf8",
+  "theme_color": "#0f766e",
+  "icons": []
+}

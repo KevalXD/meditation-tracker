@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MedCare Reminder
 
-## Getting Started
+A simple medication adherence MVP built with Next.js App Router, React, TypeScript, Tailwind CSS, Auth.js, Prisma, and PostgreSQL.
 
-First, run the development server:
+## MVP Features
+
+- Email/password authentication
+- Prescription entry with optional image/PDF upload
+- Medicine dosage, instructions, start/end dates, and daily schedules
+- Today dashboard with pending, missed, taken, and upcoming medicines
+- Taken/skipped dose tracking
+- Weekly adherence, missed-dose count, and adherence streaks
+- Prescription and medication history
+- Reminder architecture for in-app, email, and push channels
+- Elderly-friendly large text, clear contrast, and simple navigation
+
+## Quick Start
+
+### 1. Start PostgreSQL
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set `AUTH_SECRET` to a random value:
 
-## Learn More
+```bash
+openssl rand -base64 32
+```
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Install, Migrate, Run
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+npx prisma migrate dev
+npx prisma db seed
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000), create an account, add a prescription, and mark doses taken from the dashboard.
 
-## Deploy on Vercel
+Demo account after seeding:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Email: `demo@medcare.local`
+- Password: `Medication123!`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Generate Prisma client and build Next.js |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest |
+| `npm run db:migrate` | Run local Prisma migrations |
+
+## Notes
+
+This app helps organize reminders and adherence history. It does not replace medical advice from a doctor or pharmacist. Medication data is scoped to the signed-in user.
